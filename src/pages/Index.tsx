@@ -1,19 +1,19 @@
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useRole } from '@/contexts/RoleContext';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
-import { GraduationCap, Users, BookOpen, ArrowRight } from 'lucide-react';
+import { GraduationCap, Users, BookOpen, ArrowRight, LogIn, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const Index = () => {
   const navigate = useNavigate();
-  const { role, setRole } = useRole();
+  const { isAuthenticated, isFormateur } = useAuth();
 
-  const handleRoleSelect = (selectedRole: 'formateur' | 'etudiant') => {
-    setRole(selectedRole);
-    navigate(`/${selectedRole}`);
-  };
+  // Redirect if already authenticated
+  if (isAuthenticated) {
+    navigate(isFormateur ? '/formateur' : '/etudiant', { replace: true });
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -41,17 +41,40 @@ const Index = () => {
           </p>
         </div>
 
-        {/* Role Selection Cards */}
+        {/* Auth Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12"
+        >
+          <Button 
+            size="lg" 
+            className="gradient-primary text-lg px-8"
+            onClick={() => navigate('/login')}
+          >
+            <LogIn className="mr-2 h-5 w-5" />
+            Se connecter
+          </Button>
+          <Button 
+            size="lg" 
+            variant="outline"
+            className="text-lg px-8"
+            onClick={() => navigate('/register')}
+          >
+            <UserPlus className="mr-2 h-5 w-5" />
+            Créer un compte
+          </Button>
+        </motion.div>
+
+        {/* Role Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.4 }}
           >
-            <Card
-              className="group cursor-pointer shadow-card hover:shadow-card-hover transition-all duration-300 border-2 hover:border-primary"
-              onClick={() => handleRoleSelect('formateur')}
-            >
+            <Card className="shadow-card hover:shadow-card-hover transition-all duration-300 border-2 hover:border-primary">
               <CardHeader className="pb-4">
                 <div className="w-14 h-14 rounded-xl gradient-primary flex items-center justify-center mb-4">
                   <Users className="w-7 h-7 text-primary-foreground" />
@@ -62,7 +85,7 @@ const Index = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-2 text-muted-foreground mb-6">
+                <ul className="space-y-2 text-muted-foreground">
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-primary rounded-full" />
                     Gestion des groupes et étudiants
@@ -76,10 +99,6 @@ const Index = () => {
                     Notes et évaluations
                   </li>
                 </ul>
-                <Button className="w-full group-hover:gradient-primary group-hover:text-primary-foreground transition-all">
-                  Accéder à l'espace Formateur
-                  <ArrowRight className="ml-2 w-4 h-4" />
-                </Button>
               </CardContent>
             </Card>
           </motion.div>
@@ -89,21 +108,18 @@ const Index = () => {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.5 }}
           >
-            <Card
-              className="group cursor-pointer shadow-card hover:shadow-card-hover transition-all duration-300 border-2 hover:border-accent"
-              onClick={() => handleRoleSelect('etudiant')}
-            >
+            <Card className="shadow-card hover:shadow-card-hover transition-all duration-300 border-2 hover:border-accent">
               <CardHeader className="pb-4">
                 <div className="w-14 h-14 rounded-xl gradient-accent flex items-center justify-center mb-4">
                   <BookOpen className="w-7 h-7 text-accent-foreground" />
                 </div>
                 <CardTitle className="text-2xl font-display">Étudiant</CardTitle>
                 <CardDescription className="text-base">
-                  Consultez votre emploi du temps, notes et restez informé
+                  Consultez votre emploi du temps, notes et inscrivez-vous aux cours
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-2 text-muted-foreground mb-6">
+                <ul className="space-y-2 text-muted-foreground">
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-accent rounded-full" />
                     Emploi du temps personnalisé
@@ -114,13 +130,9 @@ const Index = () => {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-accent rounded-full" />
-                    Notifications et cours
+                    Inscription aux cours
                   </li>
                 </ul>
-                <Button variant="outline" className="w-full group-hover:bg-accent group-hover:text-accent-foreground group-hover:border-accent transition-all">
-                  Accéder à l'espace Étudiant
-                  <ArrowRight className="ml-2 w-4 h-4" />
-                </Button>
               </CardContent>
             </Card>
           </motion.div>
@@ -133,7 +145,7 @@ const Index = () => {
           transition={{ delay: 0.7 }}
           className="text-center text-sm text-muted-foreground mt-12"
         >
-          Mode démo • Données simulées • Spring Boot Backend Ready
+          Spring Boot Backend • JWT Authentication • EduPortal v1.0
         </motion.p>
       </motion.div>
     </div>

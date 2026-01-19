@@ -1,7 +1,7 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { useRole } from '@/contexts/RoleContext';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   LayoutDashboard,
   Users,
@@ -13,9 +13,11 @@ import {
   UserCog,
   ChevronLeft,
   ChevronRight,
+  LogOut,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 interface NavItem {
   label: string;
@@ -41,11 +43,37 @@ const etudiantNavItems: NavItem[] = [
 ];
 
 export function Sidebar() {
-  const { role, user } = useRole();
+  const { user, isFormateur, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
 
-  const navItems = role === 'formateur' ? formateurNavItems : etudiantNavItems;
+  const navItems = isFormateur ? formateurNavItems : etudiantNavItems;
+  const role = isFormateur ? 'formateur' : 'etudiant';
+
+  const handleLogout = () => {
+    logout();
+    toast.success('Déconnexion réussie');
+    navigate('/login');
+  };
+
+  // Get initials from user
+  const getInitials = () => {
+    if (user?.prenom && user?.nom) {
+      return `${user.prenom[0]}${user.nom[0]}`;
+    }
+    if (user?.username) {
+      return user.username.slice(0, 2).toUpperCase();
+    }
+    return 'U';
+  };
+
+  const getDisplayName = () => {
+    if (user?.prenom && user?.nom) {
+      return `${user.prenom} ${user.nom}`;
+    }
+    return user?.username || 'Utilisateur';
+  };
 
   return (
     <motion.aside
@@ -85,13 +113,13 @@ export function Sidebar() {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-sidebar-accent flex items-center justify-center flex-shrink-0">
             <span className="text-sidebar-foreground font-medium">
-              {user.prenom[0]}{user.nom[0]}
+              {getInitials()}
             </span>
           </div>
           {!collapsed && (
             <div className="overflow-hidden">
               <p className="text-sidebar-foreground font-medium truncate">
-                {user.prenom} {user.nom}
+                {getDisplayName()}
               </p>
               <p className="text-sidebar-muted text-sm capitalize">{role}</p>
             </div>
@@ -126,14 +154,29 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Role Badge */}
+      {/* Logout Button */}
       <div className={cn('p-4 border-t border-sidebar-border', collapsed && 'px-2')}>
+        <Button
+          variant="ghost"
+          onClick={handleLogout}
+          className={cn(
+            'w-full text-sidebar-foreground hover:bg-destructive/20 hover:text-destructive',
+            collapsed ? 'px-2' : 'justify-start'
+          )}
+        >
+          <LogOut size={20} className={cn(!collapsed && 'mr-2')} />
+          {!collapsed && <span>Déconnexion</span>}
+        </Button>
+      </div>
+
+      {/* Role Badge */}
+      <div className={cn('p-4 pt-0', collapsed && 'px-2')}>
         <div className={cn(
           'px-3 py-2 rounded-lg text-center',
-          role === 'formateur' ? 'bg-primary/20 text-primary' : 'bg-accent/20 text-accent'
+          isFormateur ? 'bg-primary/20 text-primary' : 'bg-accent/20 text-accent'
         )}>
           {collapsed ? (
-            role === 'formateur' ? 'F' : 'E'
+            isFormateur ? 'F' : 'E'
           ) : (
             <span className="text-sm font-medium capitalize">{role}</span>
           )}
