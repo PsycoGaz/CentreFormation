@@ -9,6 +9,31 @@ const api = axios.create({
   },
 });
 
+// Add auth token interceptor
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('auth_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Auth API
+export const authApi = {
+  login: (credentials: { email: string; password: string }) => 
+    api.post('/auth/login', credentials),
+  register: (data: {
+    username: string;
+    email: string;
+    password: string;
+    nom?: string;
+    prenom?: string;
+    userType: 'ETUDIANT' | 'FORMATEUR';
+    matricule?: string;
+    specialiteId?: number;
+  }) => api.post('/auth/register', data),
+};
+
 // Formateur API
 export const formateurApi = {
   getGroupes: () => api.get('/formateur/groupes'),
@@ -26,6 +51,8 @@ export const etudiantApi = {
   getNotes: () => api.get('/etudiant/notes'),
   getNotifications: () => api.get('/etudiant/notifications'),
   getCours: () => api.get('/etudiant/cours'),
+  getCoursDisponibles: () => api.get('/etudiant/cours/disponibles'),
+  inscrireCours: (coursId: number) => api.post(`/etudiant/cours/${coursId}/inscription`),
   getFormateurs: () => api.get('/etudiant/formateurs'),
 };
 
