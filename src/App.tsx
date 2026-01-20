@@ -19,6 +19,7 @@ import {
   FormateurSeances,
   FormateurPlanning,
   FormateurNotes,
+  FormateurProfile,
 } from "./pages/formateur";
 
 // Etudiant Pages
@@ -29,24 +30,29 @@ import {
   EtudiantNotifications,
   EtudiantCours,
   EtudiantFormateurs,
+  EtudiantProfile,
 } from "./pages/etudiant";
 
 const queryClient = new QueryClient();
 
 // Protected Route Component
 function ProtectedRoute({ children, allowedRole }: { children: React.ReactNode; allowedRole?: 'FORMATEUR' | 'ETUDIANT' }) {
-  const { isAuthenticated, isFormateur, isEtudiant } = useAuth();
+  const { isAuthenticated, isFormateur, isEtudiant, user } = useAuth();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRole === 'FORMATEUR' && !isFormateur) {
-    return <Navigate to="/etudiant" replace />;
-  }
-
-  if (allowedRole === 'ETUDIANT' && !isEtudiant) {
-    return <Navigate to="/formateur" replace />;
+  // If user is authenticated but trying to access a route they shouldn't
+  if (allowedRole && user) {
+    // Formateur trying to access Etudiant routes
+    if (allowedRole === 'ETUDIANT' && isFormateur) {
+      return <Navigate to="/formateur" replace />;
+    }
+    // Etudiant trying to access Formateur routes
+    if (allowedRole === 'FORMATEUR' && isEtudiant) {
+      return <Navigate to="/etudiant" replace />;
+    }
   }
 
   return <>{children}</>;
@@ -82,6 +88,7 @@ function AppRoutes() {
         <Route path="seances" element={<FormateurSeances />} />
         <Route path="planning" element={<FormateurPlanning />} />
         <Route path="notes" element={<FormateurNotes />} />
+        <Route path="profile" element={<FormateurProfile />} />
       </Route>
 
       {/* Etudiant Routes */}
@@ -96,6 +103,7 @@ function AppRoutes() {
         <Route path="notifications" element={<EtudiantNotifications />} />
         <Route path="cours" element={<EtudiantCours />} />
         <Route path="formateurs" element={<EtudiantFormateurs />} />
+        <Route path="profile" element={<EtudiantProfile />} />
       </Route>
 
       {/* Catch-all */}
@@ -111,7 +119,12 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <BrowserRouter>
+          <BrowserRouter
+            future={{
+              v7_startTransition: true,
+              v7_relativeSplatPath: true,
+            }}
+          >
             <AppRoutes />
           </BrowserRouter>
         </TooltipProvider>

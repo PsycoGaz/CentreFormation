@@ -1,69 +1,102 @@
+import { useState, useEffect } from 'react';
 import { Header } from '@/components/layout';
-import { DataTable, NoteBadge } from '@/components/shared';
-import { mockNotes } from '@/data/mockData';
-import { Note } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { BookOpen, TrendingUp, Award } from 'lucide-react';
+import { BookOpen, TrendingUp, Award, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import 'dayjs/locale/fr';
+import { etudiantApi } from '@/services/api';
+import type { Note } from '@/types/api';
+import { NoteBadge } from '@/components/shared';
 
 dayjs.locale('fr');
 
 const typeLabels: Record<string, string> = {
-  examen: 'Examen',
-  controle: 'Contrôle',
-  projet: 'Projet',
-  participation: 'Participation',
+  CONTROLE: 'Contrôle',
+  EXAMEN: 'Examen',
+  TP: 'TP',
+  PROJET: 'Projet',
 };
 
 export default function EtudiantNotes() {
-  const studentNotes = mockNotes.slice(0, 3); // Simulating student's notes
-  const averageNote = studentNotes.reduce((acc, n) => acc + n.valeur * n.coefficient, 0) /
-    studentNotes.reduce((acc, n) => acc + n.coefficient, 0);
-  const highestNote = Math.max(...studentNotes.map((n) => n.valeur));
-  const lowestNote = Math.min(...studentNotes.map((n) => n.valeur));
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadNotes();
+  }, []);
+
+  const loadNotes = async () => {
+    setLoading(true);
+    try {
+      const response = await etudiantApi.getNotes();
+      setNotes(response.data);
+    } catch (error) {
+      console.error('Erreur lors du chargement des notes:', error);
+      toast.error('Erreur lors du chargement des notes');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const averageNote = notes.length > 0
+    ? notes.reduce((acc, n) => acc + n.valeur, 0) / notes.length
+    : 0;
+  const highestNote = notes.length > 0 ? Math.max(...notes.map((n) => n.valeur)) : 0;
+  const lowestNote = notes.length > 0 ? Math.min(...notes.map((n) => n.valeur)) : 0;
+
+  if (loading) {
+    return (
+      <div className="animate-fade-in">
+        <Header title="Notes & Évaluations" subtitle="Consultez vos résultats" />
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
 
   const columns = [
     {
-      key: 'coursNom' as keyof Note,
+      key: 'coursNom',
       label: 'Cours',
       render: (note: Note) => (
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
             <BookOpen className="text-primary-foreground" size={18} />
           </div>
-          <span className="font-medium">{note.coursNom}</span>
+          <span className="font-medium">{note.coursNom || note.cours?.titre || '-'}</span>
         </div>
       ),
     },
     {
-      key: 'valeur' as keyof Note,
+      key: 'valeur',
       label: 'Note',
       render: (note: Note) => <NoteBadge value={note.valeur} />,
     },
     {
-      key: 'coefficient' as keyof Note,
+      key: 'coefficient',
       label: 'Coefficient',
       render: (note: Note) => (
-        <Badge variant="outline">Coef. {note.coefficient}</Badge>
+        <Badge variant="outline">Coef. {note.coefficient || 1}</Badge>
       ),
     },
     {
-      key: 'type' as keyof Note,
+      key: 'type',
       label: 'Type',
       render: (note: Note) => (
-        <Badge variant="secondary">{typeLabels[note.type]}</Badge>
+        <Badge variant="secondary">{note.type ? typeLabels[note.type] || note.type : 'N/A'}</Badge>
       ),
     },
     {
-      key: 'dateEvaluation' as keyof Note,
+      key: 'dateEvaluation',
       label: 'Date',
-      render: (note: Note) => dayjs(note.dateEvaluation).format('DD MMM YYYY'),
+      render: (note: Note) => note.dateEvaluation ? dayjs(note.dateEvaluation).format('DD MMM YYYY') : '-',
     },
     {
-      key: 'commentaire' as keyof Note,
+      key: 'commentaire',
       label: 'Commentaire',
       render: (note: Note) => (
         <span className="text-muted-foreground text-sm">
@@ -144,12 +177,60 @@ export default function EtudiantNotes() {
       </div>
 
       <div className="mt-8">
-        <DataTable
-          title="Toutes vos notes"
-          data={studentNotes}
-          columns={columns}
-          emptyMessage="Aucune note disponible"
-        />
+        {notes.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-muted-foreground">Aucune note disponible</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4">
+            {notes.map((note, index) => (
+              <motion.div
+                key={note.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="w-16 h-16 rounded-xl gradient-primary flex items-center justify-center">
+                          <span className="text-2xl font-bold text-primary-foreground">{note.valeur}</span>
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-lg">{note.coursNom || note.cours?.titre || 'Cours'}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {note.session && <Badge variant="outline" className="mr-2">{note.session}</Badge>}
+                            {note.dateEvaluation && dayjs(note.dateEvaluation).format('DD MMM YYYY')}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <Badge
+                          variant="outline"
+                          className={
+                            note.valeur >= 16
+                              ? 'bg-success/10 text-success border-success/30'
+                              : note.valeur >= 12
+                              ? 'bg-primary/10 text-primary border-primary/30'
+                              : note.valeur >= 10
+                              ? 'bg-accent/10 text-accent border-accent/30'
+                              : 'bg-destructive/10 text-destructive border-destructive/30'
+                          }
+                        >
+                          {note.valeur >= 10 ? 'Réussi' : 'À améliorer'}
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

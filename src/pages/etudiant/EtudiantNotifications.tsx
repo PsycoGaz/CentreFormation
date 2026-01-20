@@ -1,14 +1,15 @@
+import { useState, useEffect } from 'react';
 import { Header } from '@/components/layout';
-import { mockNotifications } from '@/data/mockData';
-import { Notification } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Bell, Check, Info, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
+import { Bell, Check, Info, AlertTriangle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import 'dayjs/locale/fr';
+import { etudiantApi } from '@/services/api';
+import type { Notification } from '@/types/api';
 
 dayjs.locale('fr');
 
@@ -27,7 +28,25 @@ const typeStyles: Record<string, string> = {
 };
 
 export default function EtudiantNotifications() {
-  const [notifications, setNotifications] = useState(mockNotifications);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadNotifications();
+  }, []);
+
+  const loadNotifications = async () => {
+    setLoading(true);
+    try {
+      const response = await etudiantApi.getNotifications();
+      setNotifications(response.data);
+    } catch (error) {
+      console.error('Erreur lors du chargement des notifications:', error);
+      toast.error('Erreur lors du chargement des notifications');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const markAsRead = (id: number) => {
     setNotifications(
@@ -40,6 +59,17 @@ export default function EtudiantNotifications() {
   };
 
   const unreadCount = notifications.filter((n) => !n.lu).length;
+
+  if (loading) {
+    return (
+      <div className="animate-fade-in">
+        <Header title="Notifications" subtitle="Restez informé des dernières actualités" />
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in">
@@ -82,14 +112,14 @@ export default function EtudiantNotifications() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.1 }}
                     className={`p-4 rounded-xl border-2 transition-all ${
-                      typeStyles[notification.type]
+                      typeStyles[notification.type || 'info']
                     } ${
                       !notification.lu ? 'shadow-md' : 'opacity-75'
                     }`}
                   >
                     <div className="flex items-start gap-4">
                       <div className="flex-shrink-0 mt-1">
-                        {typeIcons[notification.type]}
+                        {typeIcons[notification.type || 'info']}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-start justify-between">
@@ -104,13 +134,15 @@ export default function EtudiantNotifications() {
                               {notification.message}
                             </p>
                           </div>
-                          <Badge variant="secondary" className="ml-4 flex-shrink-0">
-                            {notification.type}
-                          </Badge>
+                          {notification.type && (
+                            <Badge variant="secondary" className="ml-4 flex-shrink-0">
+                              {notification.type}
+                            </Badge>
+                          )}
                         </div>
                         <div className="flex items-center justify-between mt-3">
                           <p className="text-xs text-muted-foreground">
-                            {dayjs(notification.dateCreation).format('DD MMMM YYYY à HH:mm')}
+                            {dayjs(notification.dateEnvoi).format('DD MMMM YYYY à HH:mm')}
                           </p>
                           {!notification.lu && (
                             <Button

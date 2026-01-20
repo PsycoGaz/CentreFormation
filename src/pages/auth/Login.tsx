@@ -40,8 +40,9 @@ export default function Login() {
       // Redirect based on role
       const normalizedRole = role.replace('ROLE_', '').toLowerCase();
       navigate(`/${normalizedRole}`);
-    } catch (err: any) {
-      const message = err.response?.data || 'Email ou mot de passe incorrect';
+    } catch (err) {
+      const error = err as { response?: { data?: unknown } };
+      const message = error.response?.data || 'Email ou mot de passe incorrect';
       setError(typeof message === 'string' ? message : 'Erreur de connexion');
       toast.error('Échec de la connexion');
     } finally {

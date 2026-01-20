@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  User,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -28,9 +29,9 @@ interface NavItem {
 const formateurNavItems: NavItem[] = [
   { label: 'Tableau de bord', path: '/formateur', icon: <LayoutDashboard size={20} /> },
   { label: 'Groupes', path: '/formateur/groupes', icon: <Users size={20} /> },
-  { label: 'Séances', path: '/formateur/seances', icon: <Calendar size={20} /> },
   { label: 'Emploi du temps', path: '/formateur/planning', icon: <ClipboardList size={20} /> },
   { label: 'Notes', path: '/formateur/notes', icon: <BookOpen size={20} /> },
+  { label: 'Mon Profil', path: '/formateur/profile', icon: <User size={20} /> },
 ];
 
 const etudiantNavItems: NavItem[] = [
@@ -38,8 +39,8 @@ const etudiantNavItems: NavItem[] = [
   { label: 'Emploi du temps', path: '/etudiant/planning', icon: <ClipboardList size={20} /> },
   { label: 'Notes', path: '/etudiant/notes', icon: <BookOpen size={20} /> },
   { label: 'Cours', path: '/etudiant/cours', icon: <GraduationCap size={20} /> },
-  { label: 'Formateurs', path: '/etudiant/formateurs', icon: <UserCog size={20} /> },
   { label: 'Notifications', path: '/etudiant/notifications', icon: <Bell size={20} /> },
+  { label: 'Mon Profil', path: '/etudiant/profile', icon: <User size={20} /> },
 ];
 
 export function Sidebar() {

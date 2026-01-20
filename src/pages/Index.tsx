@@ -4,16 +4,18 @@ import { motion } from 'framer-motion';
 import { GraduationCap, Users, BookOpen, ArrowRight, LogIn, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useEffect } from 'react';
 
 const Index = () => {
   const navigate = useNavigate();
   const { isAuthenticated, isFormateur } = useAuth();
 
   // Redirect if already authenticated
-  if (isAuthenticated) {
-    navigate(isFormateur ? '/formateur' : '/etudiant', { replace: true });
-    return null;
-  }
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(isFormateur ? '/formateur' : '/etudiant', { replace: true });
+    }
+  }, [isAuthenticated, isFormateur, navigate]);
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">

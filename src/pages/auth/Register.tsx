@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { authApi } from '@/services/api';
@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { GraduationCap, User, Mail, Lock, Loader2, AlertCircle, UserCheck, BookOpen } from 'lucide-react';
+import { GraduationCap, User, Mail, Lock, Loader2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface RegisterFormData {
@@ -35,7 +34,6 @@ const initialFormData: RegisterFormData = {
 export default function Register() {
   const navigate = useNavigate();
   
-  const [userType, setUserType] = useState<'ETUDIANT' | 'FORMATEUR'>('ETUDIANT');
   const [formData, setFormData] = useState<RegisterFormData>(initialFormData);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -53,7 +51,7 @@ export default function Register() {
     if (!formData.password) return 'Le mot de passe est requis';
     if (formData.password.length < 6) return 'Le mot de passe doit contenir au moins 6 caractères';
     if (formData.password !== formData.confirmPassword) return 'Les mots de passe ne correspondent pas';
-    if (userType === 'ETUDIANT' && !formData.matricule.trim()) return 'Le matricule est requis pour les étudiants';
+    if (!formData.matricule.trim()) return 'Le CIN est requis';
     return null;
   };
 
@@ -76,9 +74,8 @@ export default function Register() {
         password: formData.password,
         nom: formData.nom,
         prenom: formData.prenom,
-        userType,
-        ...(userType === 'ETUDIANT' && { matricule: formData.matricule }),
-        ...(userType === 'FORMATEUR' && formData.specialiteId && { specialiteId: parseInt(formData.specialiteId) }),
+        userType: 'ETUDIANT' as const,
+        matricule: formData.matricule,
       };
       
       await authApi.register(registerData);
@@ -121,31 +118,19 @@ export default function Register() {
 
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="text-xl">Créer un compte</CardTitle>
+            <CardTitle className="text-xl">Créer un compte étudiant</CardTitle>
             <CardDescription>
-              Choisissez votre profil et remplissez le formulaire
+              Remplissez le formulaire pour créer votre compte
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs value={userType} onValueChange={(v) => setUserType(v as 'ETUDIANT' | 'FORMATEUR')}>
-              <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="ETUDIANT" className="flex items-center gap-2">
-                  <BookOpen size={16} />
-                  Étudiant
-                </TabsTrigger>
-                <TabsTrigger value="FORMATEUR" className="flex items-center gap-2">
-                  <UserCheck size={16} />
-                  Formateur
-                </TabsTrigger>
-              </TabsList>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {error && (
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-                    <AlertCircle size={16} />
-                    {error}
-                  </div>
-                )}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+                  <AlertCircle size={16} />
+                  {error}
+                </div>
+              )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -207,34 +192,18 @@ export default function Register() {
                   </div>
                 </div>
 
-                <TabsContent value="ETUDIANT" className="mt-0 space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="matricule">Matricule *</Label>
-                    <Input
-                      id="matricule"
-                      name="matricule"
-                      placeholder="ETU-2024-001"
-                      value={formData.matricule}
-                      onChange={handleChange}
-                      disabled={loading}
-                    />
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="FORMATEUR" className="mt-0 space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="specialiteId">Spécialité (optionnel)</Label>
-                    <Input
-                      id="specialiteId"
-                      name="specialiteId"
-                      type="number"
-                      placeholder="ID de la spécialité"
-                      value={formData.specialiteId}
-                      onChange={handleChange}
-                      disabled={loading}
-                    />
-                  </div>
-                </TabsContent>
+                <div className="space-y-2">
+                  <Label htmlFor="matricule">CIN *</Label>
+                  <Input
+                    id="matricule"
+                    name="matricule"
+                    placeholder="12345678"
+                    value={formData.matricule}
+                    onChange={handleChange}
+                    disabled={loading}
+                    required
+                  />
+                </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="password">Mot de passe *</Label>
@@ -279,11 +248,10 @@ export default function Register() {
                       Inscription...
                     </>
                   ) : (
-                    `Créer mon compte ${userType === 'ETUDIANT' ? 'Étudiant' : 'Formateur'}`
+                    'Créer mon compte Étudiant'
                   )}
                 </Button>
               </form>
-            </Tabs>
 
             <div className="mt-6 text-center">
               <p className="text-sm text-muted-foreground">
